@@ -74,6 +74,7 @@ One WebSocket at `/ws`, JSON messages. The future Expo or Swift app speaks the s
 | Back | `KEY_RETURN` |
 | Home | `KEY_HOME` |
 | Vol + / Vol − | `KEY_VOLUP` `KEY_VOLDOWN` |
+| Vol +10 / Vol −10 | the page sends `KEY_VOLUP` or `KEY_VOLDOWN` ten times back to back |
 | Mute | `KEY_MUTE` |
 | Play / Pause | `KEY_PLAY` `KEY_PAUSE` |
 | Power | `power_on` (Wake-on-LAN) when the status is `off`, else `KEY_POWER` |
