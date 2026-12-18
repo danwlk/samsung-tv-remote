@@ -167,7 +167,7 @@ The remote only works while the server runs.
 
 ## Open questions
 
-- TV model and year (from the sticker on the back, or *Settings → Support → About This TV*)
-- TV IP and MAC address
-- Host: this Mac, or a Raspberry Pi
+- ~~TV model and year~~: Samsung The Serif 55", QN55LS01BAFXZC (2022, Tizen), on Wi-Fi. Found with `GET http://<tv>:8001/api/v2/`, which needs no pairing.
+- ~~TV IP and MAC address~~: in `.env` (gitignored; the repo is public). The `/api/v2/` reply gives the MAC as `wifiMac`.
+- ~~Host~~: this Mac for now.
 - Phone: iPhone or Android (decides the later Expo or Swift path)
