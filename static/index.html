@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#111">
+<title>TV Remote</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #111;
+    color: #eee;
+    font: 600 18px/1 -apple-system, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    /* Holding a button must not select text or open the iOS callout menu. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  header { width: 100%; max-width: 360px; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #888; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #c33; }
+  #dot[data-tv="connected"] { background: #3c6; }
+  #dot[data-tv="off"] { background: #666; }
+  .grid { display: grid; gap: 12px; width: 100%; max-width: 360px; }
+  .dpad { grid-template-columns: repeat(3, 1fr); }
+  .row2 { grid-template-columns: repeat(2, 1fr); }
+  .row3 { grid-template-columns: repeat(3, 1fr); }
+  button {
+    height: 72px;
+    border: 0;
+    border-radius: 18px;
+    background: #2a2a2a;
+    color: inherit;
+    font: inherit;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { background: #444; }
+  .dpad button { height: 88px; font-size: 26px; }
+  .dpad .ok { border-radius: 50%; background: #3a3a3a; font-size: 20px; }
+  .gap { visibility: hidden; }
+</style>
+</head>
+<body>
+<header><span id="dot"></span><span id="label">connecting…</span></header>
+
+<div class="grid dpad">
+  <span class="gap"></span>
+  <button data-key="KEY_UP" data-repeat aria-label="Up">▲</button>
+  <span class="gap"></span>
+  <button data-key="KEY_LEFT" data-repeat aria-label="Left">◀</button>
+  <button data-key="KEY_ENTER" class="ok">OK</button>
+  <button data-key="KEY_RIGHT" data-repeat aria-label="Right">▶</button>
+  <span class="gap"></span>
+  <button data-key="KEY_DOWN" data-repeat aria-label="Down">▼</button>
+  <span class="gap"></span>
+</div>
+
+<div class="grid row2">
+  <button data-key="KEY_RETURN">Back</button>
+  <button data-key="KEY_HOME">Home</button>
+</div>
+
+<div class="grid row3">
+  <button data-key="KEY_VOLDOWN" data-repeat>Vol −</button>
+  <button data-key="KEY_MUTE">Mute</button>
+  <button data-key="KEY_VOLUP" data-repeat>Vol +</button>
+</div>
+
+<div class="grid row2">
+  <button data-key="KEY_VOLDOWN" data-times="10">Vol −10</button>
+  <button data-key="KEY_VOLUP" data-times="10">Vol +10</button>
+</div>
+
+<div class="grid row2">
+  <button data-key="KEY_PLAY">Play</button>
+  <button data-key="KEY_PAUSE">Pause</button>
+</div>
+
+<script>
+  const dot = document.getElementById("dot");
+  const label = document.getElementById("label");
+  const LABELS = { connected: "TV connected", off: "TV off", offline: "server unreachable" };
+  let ws;
+
+  function showStatus(status) {
+    dot.dataset.tv = status;
+    label.textContent = LABELS[status];
+  }
+
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/ws`);
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.type === "status") showStatus(message.tv);
+    };
+    ws.onclose = () => {
+      showStatus("offline");
+      setTimeout(connect, 1000);
+    };
+  }
+
+  function press(button) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    const times = Number(button.dataset.times || 1);
+    for (let i = 0; i < times; i++) {
+      ws.send(JSON.stringify({ type: "key", key: button.dataset.key }));
+    }
+  }
+
+  // Hold to repeat: one press now, then every 150 ms after a short pause, so a tap stays one press.
+  let holdTimer;
+  function startHold(button) {
+    press(button);
+    if (!("repeat" in button.dataset)) return;
+    holdTimer = setTimeout(function tick() {
+      press(button);
+      holdTimer = setTimeout(tick, 150);
+    }, 400);
+  }
+  function stopHold() {
+    clearTimeout(holdTimer);
+  }
+
+  for (const button of document.querySelectorAll("[data-key]")) {
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      startHold(button);
+    });
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+      button.addEventListener(type, stopHold);
+    }
+  }
+  document.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  connect();
+</script>
+</body>
+</html>
