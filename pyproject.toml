@@ -1,0 +1,18 @@
+[project]
+name = "samsung-tv-remote"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "samsungtvws[async]>=3.0.7",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
